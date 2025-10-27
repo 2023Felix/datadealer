@@ -1,0 +1,62 @@
+// Prisma 数据库配置文件
+// 定义了高校数据上报系统的核心数据模型
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"  // 使用 SQLite 数据库,方便快速启动
+  url      = env("DATABASE_URL")
+}
+
+// 学院表
+model College {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique  // 学院名称,必须唯一
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关系字段
+  labs      Lab[]    // 一个学院可以有多个实验室(一对多)
+  users     User[]   // 一个学院可以有多个用户(一对多)
+
+  @@map("colleges")  // 数据库表名
+}
+
+// 实验室表
+model Lab {
+  id         Int      @id @default(autoincrement())
+  name       String   // 实验室名称
+  collegeId  Int      // 所属学院 ID
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // 关系字段
+  college    College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)  // 所属学院(多对一)
+  users      User[]   // 一个实验室可以有多个用户(一对多)
+
+  @@map("labs")  // 数据库表名
+}
+
+// 用户表
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String   // 用户姓名
+  username  String   @unique  // 登录账号,必须唯一
+  password  String   // 登录密码(加密存储)
+  role      String   // 角色: "校级管理员" | "学院负责人" | "实验室负责人"
+  
+  // 归属部门关联
+  collegeId Int?     // 所属学院 ID(可选,学院负责人和校级管理员使用)
+  labId     Int?     // 所属实验室 ID(可选,实验室负责人使用)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关系字段
+  college   College? @relation(fields: [collegeId], references: [id], onDelete: SetNull)  // 所属学院(多对一)
+  lab       Lab?     @relation(fields: [labId], references: [id], onDelete: SetNull)      // 所属实验室(多对一)
+
+  @@map("users")  // 数据库表名
+}
